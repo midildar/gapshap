@@ -1,0 +1,49 @@
+require("dotenv").config()
+const express  = require("express")
+const cors = require("cors")
+const connection = require("./config/db")
+const userRoute = require("./route/userRoute")
+const messageRoute = require("./route/messageRoute")
+const socket = require("socket.io")
+const { mapReduce } = require("./model/user")
+const app = express()
+
+connection()
+
+app.use(cors())
+app.use(express.json())
+
+
+app.use("/api/auth",userRoute)
+app.use("/api/message",messageRoute)
+
+app.get("/health", (req, res) => {
+  res.json({ status: "ok" });
+});
+
+const server = app.listen(process.env.PORT || 5000,()=>{
+    console.log(`Server started on Port ${process.env.PORT}`)
+})
+
+const io = socket(server,{
+    cors:{
+        origin:"*",
+        credentials: true,
+    },
+})
+
+global.onlineUsers = new Map()
+
+io.on("connection",(socket)=>{
+    global.chatSocket = socket
+    socket.on("add-user",(userId)=>{
+        onlineUsers.set(userId,socket.id)
+    })
+    socket.on("send-msg",(data)=>{
+        const sendUserSocket = onlineUsers.get(data.to)
+        if(sendUserSocket){
+            socket.to(sendUserSocket).emit("msg-recieve",data.message)
+        }
+    })
+
+})
