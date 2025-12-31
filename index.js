@@ -26,8 +26,11 @@ const server = app.listen(process.env.PORT || 5000,()=>{
 })
 
 const io = socket(server,{
-    cors:{
-        origin:"*",
+    cors: {
+        origin: [
+            "http://localhost:3000",
+            "https://gapshap-nxls.onrender.com"
+        ],
         credentials: true,
     },
 })
