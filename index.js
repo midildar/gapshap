@@ -29,7 +29,8 @@ const io = socket(server,{
     cors: {
         origin: [
             "http://localhost:3000",
-            "https://gapshap-nxls.onrender.com"
+            "https://gapshap-nxls.onrender.com",
+            "https://gapshap.pages.dev"
         ],
         credentials: true,
     },
