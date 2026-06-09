@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gapshap-ingress
+  annotations:
+    # WebSocket timeout fixes — these stay as annotations, this is correct
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+spec:
+  ingressClassName: nginx    # ← moved here from annotations, this is the modern way
+  rules:
+    - host: 35.200.233.0.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gapshap-backend-svc
+                port:
+                  number: 80

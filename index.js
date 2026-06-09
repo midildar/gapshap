@@ -5,7 +5,8 @@ const connection = require("./config/db")
 const userRoute = require("./route/userRoute")
 const messageRoute = require("./route/messageRoute")
 const socket = require("socket.io")
-const { mapReduce } = require("./model/user")
+const { createAdapter } = require("@socket.io/redis-adapter")
+const { createClient } = require("redis")
 const app = express()
 
 connection()
@@ -35,6 +36,16 @@ const io = socket(server,{
         credentials: true,
     },
 })
+
+if (process.env.REDIS_URL) {
+  const pubClient = createClient({ url: process.env.REDIS_URL })
+  const subClient = pubClient.duplicate()  // sub needs its own connection
+
+  Promise.all([pubClient.connect(), subClient.connect()]).then(() => {
+    io.adapter(createAdapter(pubClient, subClient))
+    console.log("Redis adapter connected")
+  })
+}
 
 global.onlineUsers = new Map()
 

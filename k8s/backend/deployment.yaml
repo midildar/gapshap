@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gapshap-backend          # name of this Deployment resource
+spec:
+  replicas: 2                    # run 2 pods — this is where Redis pub/sub earns its place
+  selector:
+    matchLabels:
+      app: gapshap-backend       # this Deployment manages pods with this label
+  template:                      # blueprint for each pod
+    metadata:
+      labels:
+        app: gapshap-backend     # every pod gets this label
+    spec:
+      containers:
+        - name: backend
+          image: ghcr.io/midildar/gapshap-backend:latest
+          ports:
+            - containerPort: 5000
+
+          # Load all ConfigMap values as environment variables
+          # PORT, REDIS_URL, CLIENT_ORIGIN become available as process.env.X
+          envFrom:
+            - configMapRef:
+                name: gapshap-config
+            - secretRef:
+                name: gapshap-secrets  # DATABASE_URL and JWT_SECRET injected here
+
+          # Readiness probe — K8s won't send traffic to this pod until this passes
+          # Prevents users hitting a pod that's still starting up
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5    # wait 5s before first check
+            periodSeconds: 10         # check every 10s
+
+          # Liveness probe — K8s restarts the pod if this keeps failing
+          # Catches situations where the app is running but stuck/frozen
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15   # give the app more time to fully start
+            periodSeconds: 20
+
+          # Resource limits — tells the scheduler how much this pod needs
+          resources:
+            requests:
+              memory: "128Mi"   # guaranteed allocation
+              cpu: "100m"       # 0.1 of one CPU core
+            limits:
+              memory: "256Mi"   # hard cap — pod restarts if exceeded
+              cpu: "300m"

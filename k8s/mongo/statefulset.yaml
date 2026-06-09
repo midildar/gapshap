@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongodb
+spec:
+  serviceName: mongodb      # must match the Service name below
+  replicas: 1               # one MongoDB instance is fine for now
+  selector:
+    matchLabels:
+      app: mongodb          # StatefulSet manages pods with this label
+  template:
+    metadata:
+      labels:
+        app: mongodb
+    spec:
+      containers:
+        - name: mongodb
+          image: mongo:6
+          ports:
+            - containerPort: 27017
+          env:
+            # Pull credentials from our Secret — never hardcode these
+            - name: MONGO_INITDB_ROOT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: gapshap-secrets   # name of our Secret
+                  key: MONGO_USER         # key inside that Secret
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: gapshap-secrets
+                  key: MONGO_PASSWORD
+          volumeMounts:
+            - name: mongo-data
+              mountPath: /data/db   # where MongoDB stores its data inside the container
+
+  # This is the magic — K8s automatically creates a PVC for each pod
+  volumeClaimTemplates:
+    - metadata:
+        name: mongo-data
+      spec:
+        accessModes: ["ReadWriteOnce"]   # one pod reads/writes at a time
+        resources:
+          requests:
+            storage: 1Gi               # 1GB is plenty for local dev
